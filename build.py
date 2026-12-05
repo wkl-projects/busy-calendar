@@ -23,8 +23,11 @@ if b"BEGIN:VCALENDAR" not in data:
     fail("The link did not return a calendar. It may be a login page, meaning publishing is blocked.")
 
 cal = Calendar.from_ical(data)
-start = dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=1)
-end = start + dt.timedelta(days=DAYS_AHEAD)
+now = dt.datetime.now(dt.timezone.utc)
+today = now.replace(hour=0, minute=0, second=0, microsecond=0)
+back = today - dt.timedelta(days=14)
+start = back - dt.timedelta(days=(back.weekday() + 1) % 7)  # back up to the Sunday so whole weeks are covered
+end = today + dt.timedelta(days=DAYS_AHEAD)
 events = recurring_ical_events.of(cal).between(start, end)
 
 # TEMPORARY DIAGNOSTIC: delete this block once the missing meetings are explained. It prints times and flags only, never titles.
@@ -63,6 +66,7 @@ print(f"Check passed: {len(events)} events read, {len(merged)} busy blocks, {fre
 
 busy_json = json.dumps([[s.isoformat(), e.isoformat()] for s, e in merged])
 updated = dt.datetime.now(dt.timezone.utc).isoformat()
+data_range = json.dumps([start.isoformat(), end.isoformat()])
 
 PAGE = """<!doctype html>
 <html lang='en'><head><meta charset='utf-8'>
@@ -114,6 +118,13 @@ PAGE = """<!doctype html>
  .cell .n{font-weight:700;font-size:14px;margin-bottom:4px}
  .pill{background:linear-gradient(180deg,#ff6b6b,#e03a52);color:#fff;border-radius:7px;padding:2px 7px;margin-top:4px;font-size:11.5px;font-weight:600}
  .free{color:#1b8a4b;font-size:12px;font-weight:600;margin-top:2px}
+ button:disabled{opacity:.35;cursor:default}
+ button:disabled:hover{background:transparent}
+ .hint{font-size:13px;color:#4a5470;margin:0 0 10px 4px}
+ .cell[data-t]{cursor:pointer;transition:all .15s}
+ .cell[data-t]:hover,.cell[data-t]:focus{background:rgba(255,255,255,.95);outline:2px solid #2f5bea}
+ .cell.nodata{opacity:.35}
+ .nd{font-size:11px;color:#6b7596}
  footer{text-align:center;font-size:12px;color:#6b7596;margin-top:14px}
 </style></head><body><div class='wrap'>
 <header class='glass'><h1>My Availability</h1>
@@ -129,6 +140,7 @@ PAGE = """<!doctype html>
 </div>
 <script>
 const BUSY = __BUSY__.map(function(b){return [new Date(b[0]), new Date(b[1])];});
+const RANGE = __RANGE__.map(function(x){return new Date(x);});
 let mode = 'week', anchor = new Date();
 anchor.setHours(0,0,0,0);
 const HR = 48; let START_H = 6, END_H = 21;
@@ -175,15 +187,18 @@ function drawMonth(){
   var first=new Date(anchor.getFullYear(),anchor.getMonth(),1);
   document.getElementById('label').textContent=first.toLocaleDateString([], {month:'long',year:'numeric'});
   var now=new Date();
-  var h="<div class='month'>";
+  var h="<div class='hint'>Click any day to open that week.</div><div class='month'>";
   ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].forEach(function(n){h+="<div class='hd'>"+n+"</div>";});
   var d=startOfWeek(first);
   for(var i=0;i<42;i++){
     var out=d.getMonth()!==first.getMonth();
     var spans=clip(d);
-    h+="<div class='cell"+(out?" out":"")+(sameDay(d,now)?" today":"")+"'><div class='n'>"+d.getDate()+"</div>";
-    if(spans.length===0) h+="<div class='free'>Free</div>";
-    spans.forEach(function(r){h+="<div class='pill'>"+fmt(r[0])+" - "+fmt(r[1])+"</div>";});
+    var dEnd=new Date(d); dEnd.setDate(dEnd.getDate()+1);
+    var nodata=(dEnd<=RANGE[0]||d>=RANGE[1]);
+    h+="<div class='cell"+(out?" out":"")+(nodata?" nodata":"")+(sameDay(d,now)?" today":"")+"'"+(nodata?"":" data-t='"+d.getTime()+"' tabindex='0' role='button'")+"><div class='n'>"+d.getDate()+"</div>";
+    if(nodata) h+="<div class='nd'>No data</div>";
+    else if(spans.length===0) h+="<div class='free'>Free</div>";
+    if(!nodata) spans.forEach(function(r){h+="<div class='pill'>"+fmt(r[0])+" - "+fmt(r[1])+"</div>";});
     h+="</div>";
     d=new Date(d); d.setDate(d.getDate()+1);
   }
@@ -194,14 +209,21 @@ function draw(){
   document.getElementById('bw').className = mode==='week'?'on':'';
   document.getElementById('bm').className = mode==='month'?'on':'';
   if(mode==='week') drawWeek(); else drawMonth();
+  var minWeek=startOfWeek(new Date(RANGE[0].getTime()+43200000)), maxD=new Date(RANGE[1].getTime()-43200000);
+  var atStart = mode==='week' ? startOfWeek(anchor)<=minWeek : (anchor.getFullYear()*12+anchor.getMonth() <= minWeek.getFullYear()*12+minWeek.getMonth());
+  var atEnd = mode==='week' ? startOfWeek(anchor)>=startOfWeek(maxD) : (anchor.getFullYear()*12+anchor.getMonth() >= maxD.getFullYear()*12+maxD.getMonth());
+  document.getElementById('prev').disabled=atStart;
+  document.getElementById('next').disabled=atEnd;
 }
 document.getElementById('bw').onclick=function(){mode='week';draw();};
 document.getElementById('bm').onclick=function(){mode='month';draw();};
 document.getElementById('today').onclick=function(){anchor=new Date();anchor.setHours(0,0,0,0);draw();};
-document.getElementById('prev').onclick=function(){if(mode==='week')anchor.setDate(anchor.getDate()-7);else anchor.setMonth(anchor.getMonth()-1);draw();};
-document.getElementById('next').onclick=function(){if(mode==='week')anchor.setDate(anchor.getDate()+7);else anchor.setMonth(anchor.getMonth()+1);draw();};
+document.getElementById('prev').onclick=function(){if(mode==='week')anchor.setDate(anchor.getDate()-7);else {anchor.setDate(1);anchor.setMonth(anchor.getMonth()-1);}draw();};
+document.getElementById('next').onclick=function(){if(mode==='week')anchor.setDate(anchor.getDate()+7);else {anchor.setDate(1);anchor.setMonth(anchor.getMonth()+1);}draw();};
+document.getElementById('view').addEventListener('click',function(ev){var c=ev.target.closest('.cell[data-t]');if(c){anchor=new Date(parseInt(c.getAttribute('data-t'),10));anchor.setHours(0,0,0,0);mode='week';draw();}});
+document.getElementById('view').addEventListener('keydown',function(ev){if(ev.key==='Enter'||ev.key===' '){var c=ev.target.closest('.cell[data-t]');if(c){ev.preventDefault();c.click();}}});
 draw();
 </script></body></html>"""
 
-html = PAGE.replace("__BUSY__", busy_json).replace("__UPDATED__", updated[:16].replace("T", " ") + " UTC")
+html = PAGE.replace("__BUSY__", busy_json).replace("__RANGE__", data_range).replace("__UPDATED__", updated[:16].replace("T", " ") + " UTC")
 open("index.html", "w").write(html)
