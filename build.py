@@ -30,14 +30,6 @@ start = back - dt.timedelta(days=(back.weekday() + 1) % 7)  # back up to the Sun
 end = today + dt.timedelta(days=DAYS_AHEAD)
 events = recurring_ical_events.of(cal).between(start, end)
 
-# TEMPORARY DIAGNOSTIC: delete this block once the missing meetings are explained. It prints times and flags only, never titles.
-print("DEBUG raw feed mentions of drop-off:", data.lower().count(b"drop-off"))
-shown = 0
-for ev in events:
-    if "drop-off" in str(ev.get("SUMMARY", "")).lower() and shown < 8:
-        shown += 1
-        print("DEBUG", ev.get("DTSTART").dt, "to", ev.get("DTEND").dt, "TRANSP=", ev.get("TRANSP"), "STATUS=", ev.get("STATUS"))
-
 blocks = []
 free_counted = 0
 for ev in events:
