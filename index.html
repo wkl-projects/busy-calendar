@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang='en'><head><meta charset='utf-8'>
 <meta name='viewport' content='width=device-width, initial-scale=1'>
-<title>My Availability</title>
+<title>Will Liao&rsquo;s Schedule</title>
 <link rel='preconnect' href='https://fonts.googleapis.com'>
 <link href='https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap' rel='stylesheet'>
 <style>
@@ -20,137 +20,163 @@
  button{font:inherit;font-size:14px;font-weight:500;border:0;background:transparent;color:#3a4565;padding:8px 16px;border-radius:9px;cursor:pointer;transition:all .15s}
  button:hover{background:rgba(255,255,255,.8)}
  button.on{background:#2f5bea;color:#fff;box-shadow:0 2px 8px rgba(47,91,234,.4)}
+ button:disabled{opacity:.35;cursor:default}
+ button:disabled:hover{background:transparent}
  .nav button{border:1px solid rgba(120,130,170,.25);background:rgba(255,255,255,.6)}
  #label{font-size:18px;font-weight:600;margin-left:6px;letter-spacing:-.01em}
  .grow{flex:1}
- .legend{display:flex;gap:14px;font-size:13px;color:#4a5470;align-items:center}
+ .legend{display:flex;gap:14px;font-size:13px;color:#4a5470;align-items:center;flex-wrap:wrap}
  .sw{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:6px}
  .sw.b{background:linear-gradient(180deg,#ff6b6b,#e03a52)}
- .sw.f{background:#fff;border:1px solid #b8c0dc}
+ .sw.f{background:linear-gradient(180deg,#4cc77e,#2ea35f)}
+ .sw.g{background:rgba(110,115,140,.4)}
  #view{padding:14px;overflow-x:auto}
  .week{display:grid;grid-template-columns:54px repeat(7,minmax(96px,1fr));min-width:760px}
  .week .hd{text-align:center;padding:8px 2px 12px;font-size:13px;color:#4a5470}
  .week .hd b{display:block;font-size:20px;color:#1c2333;font-weight:700;margin-top:2px}
+ .week .hd.we{opacity:.5}
  .week .hd.today b{background:#2f5bea;color:#fff;border-radius:999px;width:34px;height:34px;line-height:34px;margin:2px auto 0}
  .tl{position:relative}
  .tl .t{height:48px;font-size:11px;color:#6b7596;text-align:right;padding-right:8px;transform:translateY(-7px)}
  .col{position:relative;border-left:1px solid rgba(120,130,170,.22)}
  .col .slot{height:48px;border-top:1px solid rgba(120,130,170,.18)}
- .col.we{background:rgba(120,130,170,.06)}
+ .wk{position:absolute;left:0;right:0;background:rgba(110,115,140,.30);pointer-events:none}
  .busy{position:absolute;left:4px;right:4px;border-radius:10px;padding:5px 8px;font-size:12px;font-weight:600;color:#fff;overflow:hidden;
   background:linear-gradient(180deg,rgba(255,107,107,.92),rgba(224,58,82,.92));box-shadow:0 4px 12px rgba(224,58,82,.3),inset 0 1px 0 rgba(255,255,255,.35);border:1px solid rgba(255,255,255,.4)}
- .busy small{display:block;font-weight:500;opacity:.9}
+ .busy small,.free-slot small{display:block;font-weight:500;opacity:.9}
+ .free-slot{position:absolute;left:4px;right:4px;border-radius:10px;padding:5px 8px;font-size:12px;font-weight:600;color:#fff;overflow:hidden;
+  background:linear-gradient(180deg,rgba(76,199,126,.95),rgba(46,163,95,.95));box-shadow:0 4px 12px rgba(46,163,95,.3),inset 0 1px 0 rgba(255,255,255,.35);border:1px solid rgba(255,255,255,.4)}
  .month{display:grid;grid-template-columns:repeat(7,minmax(90px,1fr));gap:6px;min-width:700px}
  .month .hd{text-align:center;font-size:12px;font-weight:600;color:#6b7596;padding:4px 0;text-transform:uppercase;letter-spacing:.06em}
  .cell{min-height:104px;border-radius:12px;padding:8px;background:rgba(255,255,255,.5);border:1px solid rgba(255,255,255,.7)}
+ .cell.we{background:rgba(110,115,140,.28)}
  .cell.out{opacity:.45}
  .cell.today{outline:2px solid #2f5bea}
  .cell .n{font-weight:700;font-size:14px;margin-bottom:4px}
- .pill{background:linear-gradient(180deg,#ff6b6b,#e03a52);color:#fff;border-radius:7px;padding:2px 7px;margin-top:4px;font-size:11.5px;font-weight:600}
- .free{color:#1b8a4b;font-size:12px;font-weight:600;margin-top:2px}
- button:disabled{opacity:.35;cursor:default}
- button:disabled:hover{background:transparent}
+ .pill,.fpill{color:#fff;border-radius:7px;padding:2px 7px;margin-top:4px;font-size:11.5px;font-weight:600}
+ .pill{background:linear-gradient(180deg,#ff6b6b,#e03a52)}
+ .fpill{background:linear-gradient(180deg,#4cc77e,#2ea35f)}
  .hint{font-size:13px;color:#4a5470;margin:0 0 10px 4px}
  .cell[data-t]{cursor:pointer;transition:all .15s}
  .cell[data-t]:hover,.cell[data-t]:focus{background:rgba(255,255,255,.95);outline:2px solid #2f5bea}
+ .cell.we[data-t]:hover,.cell.we[data-t]:focus{background:rgba(110,115,140,.4)}
  .cell.nodata{opacity:.35}
  .nd{font-size:11px;color:#6b7596}
  footer{text-align:center;font-size:12px;color:#6b7596;margin-top:14px}
 </style></head><body><div class='wrap'>
-<header class='glass'><h1>My Availability</h1>
-<p class='sub'><b>Red</b> is busy. Anything else is <b>free</b>. Times are shown in your local time zone.</p></header>
+<header class='glass'><h1>Will Liao&rsquo;s Schedule</h1>
+<p class='sub'><b>Red</b> is busy and <b>green</b> is free. Free slots are offered Monday to Friday, 6 AM to 3 PM Pacific Time (<b id='win'></b> in your time zone), and weekends are greyed out. All times are shown in your local time zone: <b id='tz'></b>.</p></header>
 <div class='bar glass'>
  <div class='seg'><button id='bw' class='on'>Weekly</button><button id='bm'>Monthly</button></div>
  <div class='nav seg'><button id='prev' aria-label='Previous'>&#8249;</button><button id='today'>Today</button><button id='next' aria-label='Next'>&#8250;</button></div>
  <span id='label'></span><span class='grow'></span>
- <div class='legend'><span><i class='sw b'></i>Busy</span><span><i class='sw f'></i>Free</span></div>
+ <div class='legend'><span><i class='sw b'></i>Busy</span><span><i class='sw f'></i>Free</span><span><i class='sw g'></i>Weekend</span></div>
 </div>
 <div id='view' class='glass'></div>
-<footer>Last updated 2026-12-05 07:25 UTC</footer>
+<footer>Last updated <span id='upd'></span></footer>
 </div>
 <script>
-const BUSY = [["2026-11-16T14:15:00+00:00", "2026-11-16T16:30:00+00:00"], ["2026-11-16T18:00:00+00:00", "2026-11-16T20:30:00+00:00"], ["2026-11-17T15:00:00+00:00", "2026-11-17T16:30:00+00:00"], ["2026-11-17T18:00:00+00:00", "2026-11-17T20:30:00+00:00"], ["2026-11-18T14:15:00+00:00", "2026-11-18T17:00:00+00:00"], ["2026-11-18T17:30:00+00:00", "2026-11-18T20:30:00+00:00"], ["2026-11-19T15:00:00+00:00", "2026-11-19T16:30:00+00:00"], ["2026-11-19T18:00:00+00:00", "2026-11-19T20:30:00+00:00"], ["2026-11-20T14:15:00+00:00", "2026-11-20T16:30:00+00:00"], ["2026-11-20T17:00:00+00:00", "2026-11-20T20:30:00+00:00"], ["2026-11-23T14:15:00+00:00", "2026-11-23T16:30:00+00:00"], ["2026-11-23T18:00:00+00:00", "2026-11-23T20:30:00+00:00"], ["2026-11-23T20:45:00+00:00", "2026-11-23T21:00:00+00:00"], ["2026-11-24T15:00:00+00:00", "2026-11-24T16:30:00+00:00"], ["2026-11-24T18:00:00+00:00", "2026-11-24T20:30:00+00:00"], ["2026-11-25T14:15:00+00:00", "2026-11-25T16:30:00+00:00"], ["2026-11-25T17:00:00+00:00", "2026-11-25T20:30:00+00:00"], ["2026-11-26T15:00:00+00:00", "2026-11-26T16:30:00+00:00"], ["2026-11-26T18:00:00+00:00", "2026-11-26T20:00:00+00:00"], ["2026-11-27T14:15:00+00:00", "2026-11-27T16:30:00+00:00"], ["2026-11-27T17:00:00+00:00", "2026-11-27T17:30:00+00:00"], ["2026-11-27T18:00:00+00:00", "2026-11-27T20:30:00+00:00"], ["2026-11-30T14:15:00+00:00", "2026-11-30T16:30:00+00:00"], ["2026-11-30T18:00:00+00:00", "2026-11-30T20:30:00+00:00"], ["2026-12-01T15:00:00+00:00", "2026-12-01T16:30:00+00:00"], ["2026-12-01T18:00:00+00:00", "2026-12-01T20:30:00+00:00"], ["2026-12-02T14:15:00+00:00", "2026-12-02T17:00:00+00:00"], ["2026-12-02T17:20:00+00:00", "2026-12-02T20:30:00+00:00"], ["2026-12-02T21:00:00+00:00", "2026-12-02T21:30:00+00:00"], ["2026-12-03T13:30:00+00:00", "2026-12-03T14:00:00+00:00"], ["2026-12-03T15:00:00+00:00", "2026-12-03T17:10:00+00:00"], ["2026-12-03T18:00:00+00:00", "2026-12-03T21:00:00+00:00"], ["2026-12-04T14:15:00+00:00", "2026-12-04T16:30:00+00:00"], ["2026-12-04T17:00:00+00:00", "2026-12-04T20:30:00+00:00"], ["2026-12-04T20:45:00+00:00", "2026-12-04T21:00:00+00:00"], ["2026-12-07T13:00:00+00:00", "2026-12-07T14:00:00+00:00"], ["2026-12-07T14:15:00+00:00", "2026-12-07T17:00:00+00:00"], ["2026-12-07T18:00:00+00:00", "2026-12-07T20:30:00+00:00"], ["2026-12-08T15:00:00+00:00", "2026-12-08T16:30:00+00:00"], ["2026-12-08T18:00:00+00:00", "2026-12-08T20:30:00+00:00"], ["2026-12-09T14:15:00+00:00", "2026-12-09T17:00:00+00:00"], ["2026-12-09T17:30:00+00:00", "2026-12-09T20:30:00+00:00"], ["2026-12-10T15:00:00+00:00", "2026-12-10T16:30:00+00:00"], ["2026-12-10T18:00:00+00:00", "2026-12-10T21:00:00+00:00"], ["2026-12-11T14:15:00+00:00", "2026-12-11T16:30:00+00:00"], ["2026-12-11T17:00:00+00:00", "2026-12-11T20:30:00+00:00"], ["2026-12-14T14:15:00+00:00", "2026-12-14T16:30:00+00:00"], ["2026-12-14T18:00:00+00:00", "2026-12-14T20:30:00+00:00"], ["2026-12-15T15:00:00+00:00", "2026-12-15T16:30:00+00:00"], ["2026-12-15T18:00:00+00:00", "2026-12-15T20:30:00+00:00"], ["2026-12-16T14:15:00+00:00", "2026-12-16T17:00:00+00:00"], ["2026-12-16T17:30:00+00:00", "2026-12-16T20:30:00+00:00"], ["2026-12-17T15:00:00+00:00", "2026-12-17T16:30:00+00:00"], ["2026-12-17T18:00:00+00:00", "2026-12-17T21:00:00+00:00"], ["2026-12-18T14:15:00+00:00", "2026-12-18T20:30:00+00:00"], ["2026-12-18T20:45:00+00:00", "2026-12-18T21:00:00+00:00"], ["2026-12-21T14:15:00+00:00", "2026-12-21T16:30:00+00:00"], ["2026-12-21T18:00:00+00:00", "2026-12-21T20:30:00+00:00"], ["2026-12-22T15:00:00+00:00", "2026-12-22T16:30:00+00:00"], ["2026-12-22T18:00:00+00:00", "2026-12-22T20:30:00+00:00"], ["2026-12-23T14:15:00+00:00", "2026-12-23T17:00:00+00:00"], ["2026-12-23T17:30:00+00:00", "2026-12-23T20:30:00+00:00"], ["2026-12-24T15:00:00+00:00", "2026-12-24T16:30:00+00:00"], ["2026-12-24T18:00:00+00:00", "2026-12-24T21:00:00+00:00"], ["2026-12-25T14:15:00+00:00", "2026-12-25T16:30:00+00:00"], ["2026-12-25T17:00:00+00:00", "2026-12-25T17:30:00+00:00"], ["2026-12-25T18:00:00+00:00", "2026-12-25T20:30:00+00:00"], ["2026-12-28T14:15:00+00:00", "2026-12-28T16:30:00+00:00"], ["2026-12-28T18:00:00+00:00", "2026-12-28T20:30:00+00:00"], ["2026-12-29T15:00:00+00:00", "2026-12-29T16:30:00+00:00"], ["2026-12-29T18:00:00+00:00", "2026-12-29T20:30:00+00:00"], ["2026-12-30T14:15:00+00:00", "2026-12-30T16:30:00+00:00"], ["2026-12-30T17:30:00+00:00", "2026-12-30T20:30:00+00:00"], ["2026-12-31T15:00:00+00:00", "2026-12-31T16:30:00+00:00"], ["2026-12-31T18:00:00+00:00", "2026-12-31T21:00:00+00:00"], ["2027-01-01T14:15:00+00:00", "2027-01-01T16:30:00+00:00"], ["2027-01-01T18:00:00+00:00", "2027-01-01T20:30:00+00:00"], ["2027-01-01T20:45:00+00:00", "2027-01-01T21:00:00+00:00"], ["2027-01-04T14:15:00+00:00", "2027-01-04T16:30:00+00:00"], ["2027-01-04T18:00:00+00:00", "2027-01-04T20:30:00+00:00"], ["2027-01-05T15:00:00+00:00", "2027-01-05T16:30:00+00:00"], ["2027-01-05T18:00:00+00:00", "2027-01-05T20:30:00+00:00"], ["2027-01-06T14:15:00+00:00", "2027-01-06T16:30:00+00:00"], ["2027-01-06T18:00:00+00:00", "2027-01-06T20:30:00+00:00"], ["2027-01-07T15:00:00+00:00", "2027-01-07T16:30:00+00:00"], ["2027-01-07T18:00:00+00:00", "2027-01-07T21:00:00+00:00"], ["2027-01-08T14:15:00+00:00", "2027-01-08T16:30:00+00:00"], ["2027-01-08T18:00:00+00:00", "2027-01-08T20:30:00+00:00"], ["2027-01-11T14:15:00+00:00", "2027-01-11T16:30:00+00:00"], ["2027-01-11T18:00:00+00:00", "2027-01-11T20:30:00+00:00"], ["2027-01-12T15:00:00+00:00", "2027-01-12T16:30:00+00:00"], ["2027-01-12T18:00:00+00:00", "2027-01-12T20:30:00+00:00"], ["2027-01-13T14:15:00+00:00", "2027-01-13T16:30:00+00:00"], ["2027-01-13T18:00:00+00:00", "2027-01-13T20:30:00+00:00"], ["2027-01-14T15:00:00+00:00", "2027-01-14T16:30:00+00:00"], ["2027-01-14T18:00:00+00:00", "2027-01-14T21:00:00+00:00"], ["2027-01-15T14:15:00+00:00", "2027-01-15T16:30:00+00:00"], ["2027-01-15T18:00:00+00:00", "2027-01-15T20:30:00+00:00"], ["2027-01-15T20:45:00+00:00", "2027-01-15T21:00:00+00:00"], ["2027-01-18T14:15:00+00:00", "2027-01-18T16:30:00+00:00"], ["2027-01-18T18:00:00+00:00", "2027-01-18T20:30:00+00:00"], ["2027-01-19T15:00:00+00:00", "2027-01-19T16:30:00+00:00"], ["2027-01-19T18:00:00+00:00", "2027-01-19T20:30:00+00:00"], ["2027-01-20T14:15:00+00:00", "2027-01-20T16:30:00+00:00"], ["2027-01-20T18:00:00+00:00", "2027-01-20T20:30:00+00:00"], ["2027-01-21T15:00:00+00:00", "2027-01-21T17:00:00+00:00"], ["2027-01-21T18:00:00+00:00", "2027-01-21T21:00:00+00:00"], ["2027-01-22T14:15:00+00:00", "2027-01-22T16:30:00+00:00"], ["2027-01-22T18:00:00+00:00", "2027-01-22T20:30:00+00:00"], ["2027-01-25T14:15:00+00:00", "2027-01-25T16:30:00+00:00"], ["2027-01-25T18:00:00+00:00", "2027-01-25T20:30:00+00:00"], ["2027-01-26T15:00:00+00:00", "2027-01-26T16:30:00+00:00"], ["2027-01-26T18:00:00+00:00", "2027-01-26T20:30:00+00:00"], ["2027-01-27T14:15:00+00:00", "2027-01-27T16:30:00+00:00"], ["2027-01-27T18:00:00+00:00", "2027-01-27T20:30:00+00:00"], ["2027-01-28T15:00:00+00:00", "2027-01-28T16:30:00+00:00"], ["2027-01-28T18:00:00+00:00", "2027-01-28T21:00:00+00:00"], ["2027-01-29T14:15:00+00:00", "2027-01-29T16:30:00+00:00"], ["2027-01-29T18:00:00+00:00", "2027-01-29T20:30:00+00:00"], ["2027-01-29T20:45:00+00:00", "2027-01-29T21:00:00+00:00"], ["2027-02-01T14:15:00+00:00", "2027-02-01T16:30:00+00:00"], ["2027-02-01T18:00:00+00:00", "2027-02-01T20:30:00+00:00"], ["2027-02-02T15:00:00+00:00", "2027-02-02T16:30:00+00:00"], ["2027-02-02T18:00:00+00:00", "2027-02-02T20:30:00+00:00"], ["2027-02-03T14:15:00+00:00", "2027-02-03T16:30:00+00:00"], ["2027-02-03T18:00:00+00:00", "2027-02-03T20:30:00+00:00"], ["2027-02-04T15:00:00+00:00", "2027-02-04T16:30:00+00:00"], ["2027-02-04T18:00:00+00:00", "2027-02-04T20:30:00+00:00"], ["2027-02-05T14:15:00+00:00", "2027-02-05T16:30:00+00:00"], ["2027-02-05T18:00:00+00:00", "2027-02-05T20:30:00+00:00"], ["2027-02-08T14:15:00+00:00", "2027-02-08T16:30:00+00:00"], ["2027-02-08T18:00:00+00:00", "2027-02-08T20:30:00+00:00"], ["2027-02-09T15:00:00+00:00", "2027-02-09T16:30:00+00:00"], ["2027-02-09T18:00:00+00:00", "2027-02-09T20:30:00+00:00"], ["2027-02-10T14:15:00+00:00", "2027-02-10T16:30:00+00:00"], ["2027-02-10T18:00:00+00:00", "2027-02-10T20:30:00+00:00"], ["2027-02-11T15:00:00+00:00", "2027-02-11T16:30:00+00:00"], ["2027-02-11T18:00:00+00:00", "2027-02-11T20:30:00+00:00"], ["2027-02-12T14:15:00+00:00", "2027-02-12T16:30:00+00:00"], ["2027-02-12T18:00:00+00:00", "2027-02-12T20:30:00+00:00"], ["2027-02-12T20:45:00+00:00", "2027-02-12T21:00:00+00:00"], ["2027-02-15T14:15:00+00:00", "2027-02-15T16:30:00+00:00"], ["2027-02-15T18:00:00+00:00", "2027-02-15T20:30:00+00:00"], ["2027-02-16T15:00:00+00:00", "2027-02-16T16:30:00+00:00"], ["2027-02-16T18:00:00+00:00", "2027-02-16T20:30:00+00:00"], ["2027-02-17T14:15:00+00:00", "2027-02-17T16:30:00+00:00"], ["2027-02-17T18:00:00+00:00", "2027-02-17T20:30:00+00:00"], ["2027-02-18T15:00:00+00:00", "2027-02-18T16:30:00+00:00"], ["2027-02-18T18:00:00+00:00", "2027-02-18T20:30:00+00:00"], ["2027-02-19T14:15:00+00:00", "2027-02-19T16:30:00+00:00"], ["2027-02-19T18:00:00+00:00", "2027-02-19T20:30:00+00:00"], ["2027-02-22T14:15:00+00:00", "2027-02-22T16:30:00+00:00"], ["2027-02-22T18:00:00+00:00", "2027-02-22T20:30:00+00:00"], ["2027-02-23T15:00:00+00:00", "2027-02-23T16:30:00+00:00"], ["2027-02-23T18:00:00+00:00", "2027-02-23T20:30:00+00:00"], ["2027-02-24T14:15:00+00:00", "2027-02-24T16:30:00+00:00"], ["2027-02-24T18:00:00+00:00", "2027-02-24T20:30:00+00:00"], ["2027-02-25T15:00:00+00:00", "2027-02-25T16:30:00+00:00"], ["2027-02-25T18:00:00+00:00", "2027-02-25T20:30:00+00:00"], ["2027-02-26T14:15:00+00:00", "2027-02-26T16:30:00+00:00"], ["2027-02-26T18:00:00+00:00", "2027-02-26T20:30:00+00:00"], ["2027-02-26T20:45:00+00:00", "2027-02-26T21:00:00+00:00"], ["2027-03-01T14:15:00+00:00", "2027-03-01T16:30:00+00:00"], ["2027-03-01T18:00:00+00:00", "2027-03-01T20:30:00+00:00"], ["2027-03-02T15:00:00+00:00", "2027-03-02T16:30:00+00:00"], ["2027-03-02T18:00:00+00:00", "2027-03-02T20:30:00+00:00"], ["2027-03-03T14:15:00+00:00", "2027-03-03T16:30:00+00:00"], ["2027-03-03T18:00:00+00:00", "2027-03-03T20:30:00+00:00"], ["2027-03-04T15:00:00+00:00", "2027-03-04T16:30:00+00:00"], ["2027-03-04T18:00:00+00:00", "2027-03-04T20:30:00+00:00"]].map(function(b){return [new Date(b[0]), new Date(b[1])];});
-const RANGE = ["2026-11-15T00:00:00+00:00", "2027-03-05T00:00:00+00:00"].map(function(x){return new Date(x);});
-let mode = 'week', anchor = new Date();
-anchor.setHours(0,0,0,0);
-const HR = 48; let START_H = 6, END_H = 21;
-function startOfWeek(d){var x=new Date(d);x.setDate(x.getDate()-x.getDay());x.setHours(0,0,0,0);return x;}
-function sameDay(a,b){return a.toDateString()===b.toDateString();}
-function fmt(d){return d.toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});}
-function clip(day){
-  var a=new Date(day), b=new Date(day); b.setDate(b.getDate()+1);
-  var out=[];
-  BUSY.forEach(function(r){
-    var s=r[0]>a?r[0]:a, e=r[1]<b?r[1]:b;
-    if(s<e) out.push([s,e]);
-  });
-  return out;
+const HOUR=3600000, DAY=86400000, OPEN_H=6, CLOSE_H=15, MIN_FREE=900000, HR=48;
+const PTF=new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric',second:'numeric',hourCycle:'h23'});
+/* wall() gives Pacific wall-clock time as a UTC-style number; ptInstant() turns a Pacific date and hour back into a real moment. */
+function wall(ms){var p={};PTF.formatToParts(new Date(ms)).forEach(function(x){p[x.type]=x.value;});return Date.UTC(+p.year,+p.month-1,+p.day,(+p.hour)%24,+p.minute,+p.second);}
+function ptInstant(y,m,d,h){var t=Date.UTC(y,m,d,h,0,0),off=wall(t)-t,r=t-off;off=wall(r)-r;return t-off;}
+const BUSY=[["2026-11-16T14:15:00+00:00", "2026-11-16T16:30:00+00:00"], ["2026-11-16T18:00:00+00:00", "2026-11-16T20:30:00+00:00"], ["2026-11-17T15:00:00+00:00", "2026-11-17T16:30:00+00:00"], ["2026-11-17T18:00:00+00:00", "2026-11-17T20:30:00+00:00"], ["2026-11-18T14:15:00+00:00", "2026-11-18T17:00:00+00:00"], ["2026-11-18T17:30:00+00:00", "2026-11-18T20:30:00+00:00"], ["2026-11-19T15:00:00+00:00", "2026-11-19T16:30:00+00:00"], ["2026-11-19T18:00:00+00:00", "2026-11-19T20:30:00+00:00"], ["2026-11-20T14:15:00+00:00", "2026-11-20T16:30:00+00:00"], ["2026-11-20T17:00:00+00:00", "2026-11-20T20:30:00+00:00"], ["2026-11-23T14:15:00+00:00", "2026-11-23T16:30:00+00:00"], ["2026-11-23T18:00:00+00:00", "2026-11-23T20:30:00+00:00"], ["2026-11-23T20:45:00+00:00", "2026-11-23T21:00:00+00:00"], ["2026-11-24T15:00:00+00:00", "2026-11-24T16:30:00+00:00"], ["2026-11-24T18:00:00+00:00", "2026-11-24T20:30:00+00:00"], ["2026-11-25T14:15:00+00:00", "2026-11-25T16:30:00+00:00"], ["2026-11-25T17:00:00+00:00", "2026-11-25T20:30:00+00:00"], ["2026-11-26T15:00:00+00:00", "2026-11-26T16:30:00+00:00"], ["2026-11-26T18:00:00+00:00", "2026-11-26T20:00:00+00:00"], ["2026-11-27T14:15:00+00:00", "2026-11-27T16:30:00+00:00"], ["2026-11-27T17:00:00+00:00", "2026-11-27T17:30:00+00:00"], ["2026-11-27T18:00:00+00:00", "2026-11-27T20:30:00+00:00"], ["2026-11-30T14:15:00+00:00", "2026-11-30T16:30:00+00:00"], ["2026-11-30T18:00:00+00:00", "2026-11-30T20:30:00+00:00"], ["2026-12-01T15:00:00+00:00", "2026-12-01T16:30:00+00:00"], ["2026-12-01T18:00:00+00:00", "2026-12-01T20:30:00+00:00"], ["2026-12-02T14:15:00+00:00", "2026-12-02T17:00:00+00:00"], ["2026-12-02T17:20:00+00:00", "2026-12-02T20:30:00+00:00"], ["2026-12-02T21:00:00+00:00", "2026-12-02T21:30:00+00:00"], ["2026-12-03T13:30:00+00:00", "2026-12-03T14:00:00+00:00"], ["2026-12-03T15:00:00+00:00", "2026-12-03T17:10:00+00:00"], ["2026-12-03T18:00:00+00:00", "2026-12-03T21:00:00+00:00"], ["2026-12-04T14:15:00+00:00", "2026-12-04T16:30:00+00:00"], ["2026-12-04T17:00:00+00:00", "2026-12-04T20:30:00+00:00"], ["2026-12-04T20:45:00+00:00", "2026-12-04T21:00:00+00:00"], ["2026-12-07T13:00:00+00:00", "2026-12-07T14:00:00+00:00"], ["2026-12-07T14:15:00+00:00", "2026-12-07T17:00:00+00:00"], ["2026-12-07T18:00:00+00:00", "2026-12-07T20:30:00+00:00"], ["2026-12-08T15:00:00+00:00", "2026-12-08T16:30:00+00:00"], ["2026-12-08T18:00:00+00:00", "2026-12-08T20:30:00+00:00"], ["2026-12-09T14:15:00+00:00", "2026-12-09T17:00:00+00:00"], ["2026-12-09T17:30:00+00:00", "2026-12-09T20:30:00+00:00"], ["2026-12-10T15:00:00+00:00", "2026-12-10T16:30:00+00:00"], ["2026-12-10T18:00:00+00:00", "2026-12-10T21:00:00+00:00"], ["2026-12-11T14:15:00+00:00", "2026-12-11T16:30:00+00:00"], ["2026-12-11T17:00:00+00:00", "2026-12-11T20:30:00+00:00"], ["2026-12-14T14:15:00+00:00", "2026-12-14T16:30:00+00:00"], ["2026-12-14T18:00:00+00:00", "2026-12-14T20:30:00+00:00"], ["2026-12-15T15:00:00+00:00", "2026-12-15T16:30:00+00:00"], ["2026-12-15T18:00:00+00:00", "2026-12-15T20:30:00+00:00"], ["2026-12-16T14:15:00+00:00", "2026-12-16T17:00:00+00:00"], ["2026-12-16T17:30:00+00:00", "2026-12-16T20:30:00+00:00"], ["2026-12-17T15:00:00+00:00", "2026-12-17T16:30:00+00:00"], ["2026-12-17T18:00:00+00:00", "2026-12-17T21:00:00+00:00"], ["2026-12-18T14:15:00+00:00", "2026-12-18T20:30:00+00:00"], ["2026-12-18T20:45:00+00:00", "2026-12-18T21:00:00+00:00"], ["2026-12-21T14:15:00+00:00", "2026-12-21T16:30:00+00:00"], ["2026-12-21T18:00:00+00:00", "2026-12-21T20:30:00+00:00"], ["2026-12-22T15:00:00+00:00", "2026-12-22T16:30:00+00:00"], ["2026-12-22T18:00:00+00:00", "2026-12-22T20:30:00+00:00"], ["2026-12-23T14:15:00+00:00", "2026-12-23T17:00:00+00:00"], ["2026-12-23T17:30:00+00:00", "2026-12-23T20:30:00+00:00"], ["2026-12-24T15:00:00+00:00", "2026-12-24T16:30:00+00:00"], ["2026-12-24T18:00:00+00:00", "2026-12-24T21:00:00+00:00"], ["2026-12-25T14:15:00+00:00", "2026-12-25T16:30:00+00:00"], ["2026-12-25T17:00:00+00:00", "2026-12-25T17:30:00+00:00"], ["2026-12-25T18:00:00+00:00", "2026-12-25T20:30:00+00:00"], ["2026-12-28T14:15:00+00:00", "2026-12-28T16:30:00+00:00"], ["2026-12-28T18:00:00+00:00", "2026-12-28T20:30:00+00:00"], ["2026-12-29T15:00:00+00:00", "2026-12-29T16:30:00+00:00"], ["2026-12-29T18:00:00+00:00", "2026-12-29T20:30:00+00:00"], ["2026-12-30T14:15:00+00:00", "2026-12-30T16:30:00+00:00"], ["2026-12-30T17:30:00+00:00", "2026-12-30T20:30:00+00:00"], ["2026-12-31T15:00:00+00:00", "2026-12-31T16:30:00+00:00"], ["2026-12-31T18:00:00+00:00", "2026-12-31T21:00:00+00:00"], ["2027-01-01T14:15:00+00:00", "2027-01-01T16:30:00+00:00"], ["2027-01-01T18:00:00+00:00", "2027-01-01T20:30:00+00:00"], ["2027-01-01T20:45:00+00:00", "2027-01-01T21:00:00+00:00"], ["2027-01-04T14:15:00+00:00", "2027-01-04T16:30:00+00:00"], ["2027-01-04T18:00:00+00:00", "2027-01-04T20:30:00+00:00"], ["2027-01-05T15:00:00+00:00", "2027-01-05T16:30:00+00:00"], ["2027-01-05T18:00:00+00:00", "2027-01-05T20:30:00+00:00"], ["2027-01-06T14:15:00+00:00", "2027-01-06T16:30:00+00:00"], ["2027-01-06T18:00:00+00:00", "2027-01-06T20:30:00+00:00"], ["2027-01-07T15:00:00+00:00", "2027-01-07T16:30:00+00:00"], ["2027-01-07T18:00:00+00:00", "2027-01-07T21:00:00+00:00"], ["2027-01-08T14:15:00+00:00", "2027-01-08T16:30:00+00:00"], ["2027-01-08T18:00:00+00:00", "2027-01-08T20:30:00+00:00"], ["2027-01-11T14:15:00+00:00", "2027-01-11T16:30:00+00:00"], ["2027-01-11T18:00:00+00:00", "2027-01-11T20:30:00+00:00"], ["2027-01-12T15:00:00+00:00", "2027-01-12T16:30:00+00:00"], ["2027-01-12T18:00:00+00:00", "2027-01-12T20:30:00+00:00"], ["2027-01-13T14:15:00+00:00", "2027-01-13T16:30:00+00:00"], ["2027-01-13T18:00:00+00:00", "2027-01-13T20:30:00+00:00"], ["2027-01-14T15:00:00+00:00", "2027-01-14T16:30:00+00:00"], ["2027-01-14T18:00:00+00:00", "2027-01-14T21:00:00+00:00"], ["2027-01-15T14:15:00+00:00", "2027-01-15T16:30:00+00:00"], ["2027-01-15T18:00:00+00:00", "2027-01-15T20:30:00+00:00"], ["2027-01-15T20:45:00+00:00", "2027-01-15T21:00:00+00:00"], ["2027-01-18T14:15:00+00:00", "2027-01-18T16:30:00+00:00"], ["2027-01-18T18:00:00+00:00", "2027-01-18T20:30:00+00:00"], ["2027-01-19T15:00:00+00:00", "2027-01-19T16:30:00+00:00"], ["2027-01-19T18:00:00+00:00", "2027-01-19T20:30:00+00:00"], ["2027-01-20T14:15:00+00:00", "2027-01-20T16:30:00+00:00"], ["2027-01-20T18:00:00+00:00", "2027-01-20T20:30:00+00:00"], ["2027-01-21T15:00:00+00:00", "2027-01-21T17:00:00+00:00"], ["2027-01-21T18:00:00+00:00", "2027-01-21T21:00:00+00:00"], ["2027-01-22T14:15:00+00:00", "2027-01-22T16:30:00+00:00"], ["2027-01-22T18:00:00+00:00", "2027-01-22T20:30:00+00:00"], ["2027-01-25T14:15:00+00:00", "2027-01-25T16:30:00+00:00"], ["2027-01-25T18:00:00+00:00", "2027-01-25T20:30:00+00:00"], ["2027-01-26T15:00:00+00:00", "2027-01-26T16:30:00+00:00"], ["2027-01-26T18:00:00+00:00", "2027-01-26T20:30:00+00:00"], ["2027-01-27T14:15:00+00:00", "2027-01-27T16:30:00+00:00"], ["2027-01-27T18:00:00+00:00", "2027-01-27T20:30:00+00:00"], ["2027-01-28T15:00:00+00:00", "2027-01-28T16:30:00+00:00"], ["2027-01-28T18:00:00+00:00", "2027-01-28T21:00:00+00:00"], ["2027-01-29T14:15:00+00:00", "2027-01-29T16:30:00+00:00"], ["2027-01-29T18:00:00+00:00", "2027-01-29T20:30:00+00:00"], ["2027-01-29T20:45:00+00:00", "2027-01-29T21:00:00+00:00"], ["2027-02-01T14:15:00+00:00", "2027-02-01T16:30:00+00:00"], ["2027-02-01T18:00:00+00:00", "2027-02-01T20:30:00+00:00"], ["2027-02-02T15:00:00+00:00", "2027-02-02T16:30:00+00:00"], ["2027-02-02T18:00:00+00:00", "2027-02-02T20:30:00+00:00"], ["2027-02-03T14:15:00+00:00", "2027-02-03T16:30:00+00:00"], ["2027-02-03T18:00:00+00:00", "2027-02-03T20:30:00+00:00"], ["2027-02-04T15:00:00+00:00", "2027-02-04T16:30:00+00:00"], ["2027-02-04T18:00:00+00:00", "2027-02-04T20:30:00+00:00"], ["2027-02-05T14:15:00+00:00", "2027-02-05T16:30:00+00:00"], ["2027-02-05T18:00:00+00:00", "2027-02-05T20:30:00+00:00"], ["2027-02-08T14:15:00+00:00", "2027-02-08T16:30:00+00:00"], ["2027-02-08T18:00:00+00:00", "2027-02-08T20:30:00+00:00"], ["2027-02-09T15:00:00+00:00", "2027-02-09T16:30:00+00:00"], ["2027-02-09T18:00:00+00:00", "2027-02-09T20:30:00+00:00"], ["2027-02-10T14:15:00+00:00", "2027-02-10T16:30:00+00:00"], ["2027-02-10T18:00:00+00:00", "2027-02-10T20:30:00+00:00"], ["2027-02-11T15:00:00+00:00", "2027-02-11T16:30:00+00:00"], ["2027-02-11T18:00:00+00:00", "2027-02-11T20:30:00+00:00"], ["2027-02-12T14:15:00+00:00", "2027-02-12T16:30:00+00:00"], ["2027-02-12T18:00:00+00:00", "2027-02-12T20:30:00+00:00"], ["2027-02-12T20:45:00+00:00", "2027-02-12T21:00:00+00:00"], ["2027-02-15T14:15:00+00:00", "2027-02-15T16:30:00+00:00"], ["2027-02-15T18:00:00+00:00", "2027-02-15T20:30:00+00:00"], ["2027-02-16T15:00:00+00:00", "2027-02-16T16:30:00+00:00"], ["2027-02-16T18:00:00+00:00", "2027-02-16T20:30:00+00:00"], ["2027-02-17T14:15:00+00:00", "2027-02-17T16:30:00+00:00"], ["2027-02-17T18:00:00+00:00", "2027-02-17T20:30:00+00:00"], ["2027-02-18T15:00:00+00:00", "2027-02-18T16:30:00+00:00"], ["2027-02-18T18:00:00+00:00", "2027-02-18T20:30:00+00:00"], ["2027-02-19T14:15:00+00:00", "2027-02-19T16:30:00+00:00"], ["2027-02-19T18:00:00+00:00", "2027-02-19T20:30:00+00:00"], ["2027-02-22T14:15:00+00:00", "2027-02-22T16:30:00+00:00"], ["2027-02-22T18:00:00+00:00", "2027-02-22T20:30:00+00:00"], ["2027-02-23T15:00:00+00:00", "2027-02-23T16:30:00+00:00"], ["2027-02-23T18:00:00+00:00", "2027-02-23T20:30:00+00:00"], ["2027-02-24T14:15:00+00:00", "2027-02-24T16:30:00+00:00"], ["2027-02-24T18:00:00+00:00", "2027-02-24T20:30:00+00:00"], ["2027-02-25T15:00:00+00:00", "2027-02-25T16:30:00+00:00"], ["2027-02-25T18:00:00+00:00", "2027-02-25T20:30:00+00:00"], ["2027-02-26T14:15:00+00:00", "2027-02-26T16:30:00+00:00"], ["2027-02-26T18:00:00+00:00", "2027-02-26T20:30:00+00:00"], ["2027-02-26T20:45:00+00:00", "2027-02-26T21:00:00+00:00"], ["2027-03-01T14:15:00+00:00", "2027-03-01T16:30:00+00:00"], ["2027-03-01T18:00:00+00:00", "2027-03-01T20:30:00+00:00"], ["2027-03-02T15:00:00+00:00", "2027-03-02T16:30:00+00:00"], ["2027-03-02T18:00:00+00:00", "2027-03-02T20:30:00+00:00"], ["2027-03-03T14:15:00+00:00", "2027-03-03T16:30:00+00:00"], ["2027-03-03T18:00:00+00:00", "2027-03-03T20:30:00+00:00"], ["2027-03-04T15:00:00+00:00", "2027-03-04T16:30:00+00:00"], ["2027-03-04T18:00:00+00:00", "2027-03-04T20:30:00+00:00"]].map(function(b){return [Date.parse(b[0]),Date.parse(b[1])];});
+const RANGE=["2026-11-15T00:00:00+00:00", "2027-03-05T00:00:00+00:00"].map(function(x){return Date.parse(x);});
+const UPDATED=new Date('2026-12-05T07:38:18.524890+00:00');
+const WEEKEND=[], FREE=[];
+(function(){
+  var a=new Date(wall(RANGE[0])),b=new Date(wall(RANGE[1]));
+  var d=Date.UTC(a.getUTCFullYear(),a.getUTCMonth(),a.getUTCDate()-1),last=Date.UTC(b.getUTCFullYear(),b.getUTCMonth(),b.getUTCDate()+1);
+  var from=Math.ceil(Date.now()/MIN_FREE)*MIN_FREE;
+  function add(s,e){s=Math.max(s,from);if(e-s>=MIN_FREE)FREE.push([s,e]);}
+  for(;d<=last;d+=DAY){
+    var x=new Date(d),y=x.getUTCFullYear(),m=x.getUTCMonth(),dy=x.getUTCDate(),w=x.getUTCDay();
+    if(w===0||w===6){WEEKEND.push([ptInstant(y,m,dy,0),ptInstant(y,m,dy+1,0)]);continue;}
+    var ws=ptInstant(y,m,dy,OPEN_H),we=ptInstant(y,m,dy,CLOSE_H),cur=ws;
+    BUSY.forEach(function(r){if(r[1]<=cur||r[0]>=we)return;if(r[0]>cur)add(cur,r[0]);cur=Math.max(cur,r[1]);});
+    if(cur<we)add(cur,we);
+  }
+})();
+function ld(ms){var d=new Date(ms);return new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime();}
+function ladd(ms,n){var d=new Date(ms);return new Date(d.getFullYear(),d.getMonth(),d.getDate()+n).getTime();}
+function lweek(ms){var d=new Date(ms);return new Date(d.getFullYear(),d.getMonth(),d.getDate()-d.getDay()).getTime();}
+function lmin(ms,day){if(ms>=ladd(day,1))return 1440;var d=new Date(ms);return d.getHours()*60+d.getMinutes();}
+function fmt(ms){return new Date(ms).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});}
+function dl(ms,o){return new Date(ms).toLocaleDateString([],o);}
+function mi(ms){var x=new Date(ms);return x.getFullYear()*12+x.getMonth();}
+function clipTo(list,day){var b=ladd(day,1),out=[];list.forEach(function(r){var s=Math.max(r[0],day),e=Math.min(r[1],b);if(s<e)out.push([s,e]);});return out;}
+function isWk(day){var t=0;clipTo(WEEKEND,day).forEach(function(r){t+=r[1]-r[0];});return t>=(ladd(day,1)-day)/2;}
+let mode='week', anchor=ld(Date.now()), START_H=6, END_H=18;
+function box(cls,r,day,name){
+  var s=lmin(r[0],day),e=lmin(r[1],day),top=(s-START_H*60)*HR/60,ht=(e-s)*HR/60,t=fmt(r[0])+' - '+fmt(r[1]);
+  return `<div class='${cls}' style='top:${top}px;height:${Math.max(ht,24)}px'>${ht<34?t:name+'<small>'+t+'</small>'}</div>`;
 }
 function drawWeek(){
-  var ws=startOfWeek(anchor), we=new Date(ws); we.setDate(we.getDate()+6);
-  START_H = 6; END_H = 21;
-  for(var k=0;k<7;k++){var dk=new Date(ws);dk.setDate(dk.getDate()+k);clip(dk).forEach(function(r){START_H=Math.min(START_H,r[0].getHours());END_H=Math.max(END_H,Math.min(24,(r[1].getHours()+(r[1].getMinutes()?1:0))||24));});}
-  document.getElementById('label').textContent = ws.toLocaleDateString([], {month:'short',day:'numeric'}) + ' to ' + we.toLocaleDateString([], {month:'short',day:'numeric',year:'numeric'});
-  var now=new Date();
-  var h="<div class='week'><div></div>";
-  for(var i=0;i<7;i++){var d=new Date(ws);d.setDate(d.getDate()+i);
-    h+="<div class='hd"+(sameDay(d,now)?" today":"")+"'>"+d.toLocaleDateString([], {weekday:'short'})+"<b>"+d.getDate()+"</b></div>";}
-  h+="<div class='tl'>";
-  for(var hr=START_H;hr<END_H;hr++){h+="<div class='t'>"+new Date(2000,0,1,hr).toLocaleTimeString([], {hour:'numeric'})+"</div>";}
-  h+="</div>";
-  for(var i=0;i<7;i++){
-    var d=new Date(ws);d.setDate(d.getDate()+i);
-    var inner="";
-    for(var hr=START_H;hr<END_H;hr++) inner+="<div class='slot'></div>";
-    clip(d).forEach(function(r){
-      var topMin=(r[0]-d)/60000-START_H*60, durMin=(r[1]-r[0])/60000;
-      var top=Math.max(0,topMin)*HR/60;
-      var ht=Math.min(durMin+Math.min(0,topMin),(END_H-START_H)*60-Math.max(0,topMin))*HR/60;
-      if(ht>0) inner+="<div class='busy' style='top:"+top+"px;height:"+Math.max(ht,24)+"px'>"+(ht<34?fmt(r[0])+" - "+fmt(r[1]):"Busy<small>"+fmt(r[0])+" - "+fmt(r[1])+"</small>")+"</div>";
-    });
-    h+="<div class='col"+((d.getDay()===0||d.getDay()===6)?" we":"")+"'>"+inner+"</div>";
+  var ws=lweek(anchor),td=ld(Date.now());
+  document.getElementById('label').textContent=dl(ws,{month:'short',day:'numeric'})+' to '+dl(ladd(ws,6),{month:'short',day:'numeric',year:'numeric'});
+  START_H=6;END_H=18;
+  for(var k=0;k<7;k++){var dk=ladd(ws,k);clipTo(BUSY,dk).concat(clipTo(FREE,dk)).forEach(function(r){START_H=Math.min(START_H,Math.floor(lmin(r[0],dk)/60));END_H=Math.max(END_H,Math.ceil(lmin(r[1],dk)/60));});}
+  var h=`<div class='week'><div></div>`;
+  for(var i=0;i<7;i++){var d=ladd(ws,i);
+    h+=`<div class='hd${isWk(d)?' we':''}${d===td?' today':''}'>${dl(d,{weekday:'short'})}<b>${new Date(d).getDate()}</b></div>`;}
+  h+=`<div class='tl'>`;
+  for(var hr=START_H;hr<END_H;hr++){h+=`<div class='t'>${new Date(2000,0,1,hr).toLocaleTimeString([],{hour:'numeric'})}</div>`;}
+  h+=`</div>`;
+  for(var j=0;j<7;j++){
+    var dd=ladd(ws,j),inner='';
+    for(var q=START_H;q<END_H;q++)inner+=`<div class='slot'></div>`;
+    clipTo(WEEKEND,dd).forEach(function(r){var s=Math.max(lmin(r[0],dd),START_H*60),e=Math.min(lmin(r[1],dd),END_H*60);if(e>s)inner+=`<div class='wk' style='top:${(s-START_H*60)*HR/60}px;height:${(e-s)*HR/60}px'></div>`;});
+    clipTo(FREE,dd).forEach(function(r){inner+=box('free-slot',r,dd,'Free');});
+    clipTo(BUSY,dd).forEach(function(r){inner+=box('busy',r,dd,'Busy');});
+    h+=`<div class='col'>${inner}</div>`;
   }
-  h+="</div>";
+  h+=`</div>`;
   document.getElementById('view').innerHTML=h;
 }
 function drawMonth(){
-  var first=new Date(anchor.getFullYear(),anchor.getMonth(),1);
-  document.getElementById('label').textContent=first.toLocaleDateString([], {month:'long',year:'numeric'});
-  var now=new Date();
-  var h="<div class='hint'>Click any day to open that week.</div><div class='month'>";
-  ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].forEach(function(n){h+="<div class='hd'>"+n+"</div>";});
-  var d=startOfWeek(first);
+  var a=new Date(anchor),first=new Date(a.getFullYear(),a.getMonth(),1).getTime(),td=ld(Date.now());
+  document.getElementById('label').textContent=dl(first,{month:'long',year:'numeric'});
+  var h=`<div class='hint'>Click any day to open that week.</div><div class='month'>`;
+  for(var n=0;n<7;n++){h+=`<div class='hd'>${dl(ladd(lweek(first),n),{weekday:'short'})}</div>`;}
+  var d=lweek(first),fm=new Date(first).getMonth();
   for(var i=0;i<42;i++){
-    var out=d.getMonth()!==first.getMonth();
-    var spans=clip(d);
-    var dEnd=new Date(d); dEnd.setDate(dEnd.getDate()+1);
-    var nodata=(dEnd<=RANGE[0]||d>=RANGE[1]);
-    h+="<div class='cell"+(out?" out":"")+(nodata?" nodata":"")+(sameDay(d,now)?" today":"")+"'"+(nodata?"":" data-t='"+d.getTime()+"' tabindex='0' role='button'")+"><div class='n'>"+d.getDate()+"</div>";
-    if(nodata) h+="<div class='nd'>No data</div>";
-    else if(spans.length===0) h+="<div class='free'>Free</div>";
-    if(!nodata) spans.forEach(function(r){h+="<div class='pill'>"+fmt(r[0])+" - "+fmt(r[1])+"</div>";});
-    h+="</div>";
-    d=new Date(d); d.setDate(d.getDate()+1);
+    var wk=isWk(d),out=new Date(d).getMonth()!==fm,nodata=(ladd(d,1)<=RANGE[0]||d>=RANGE[1]);
+    h+=`<div class='cell${out?' out':''}${wk?' we':''}${nodata?' nodata':''}${d===td?' today':''}'${nodata?'':` data-t='${d}' tabindex='0' role='button'`}><div class='n'>${new Date(d).getDate()}</div>`;
+    if(nodata){h+=`<div class='nd'>No data</div>`;}
+    else{
+      var items=clipTo(BUSY,d).map(function(r){return {s:r[0],e:r[1],c:'pill'};}).concat(clipTo(FREE,d).map(function(r){return {s:r[0],e:r[1],c:'fpill'};}));
+      items.sort(function(x,y){return x.s-y.s;});
+      items.forEach(function(x){h+=`<div class='${x.c}'>${fmt(x.s)} - ${fmt(x.e)}</div>`;});
+    }
+    h+=`</div>`;d=ladd(d,1);
   }
-  h+="</div>";
+  h+=`</div>`;
   document.getElementById('view').innerHTML=h;
 }
 function draw(){
-  document.getElementById('bw').className = mode==='week'?'on':'';
-  document.getElementById('bm').className = mode==='month'?'on':'';
-  if(mode==='week') drawWeek(); else drawMonth();
-  var minWeek=startOfWeek(new Date(RANGE[0].getTime()+43200000)), maxD=new Date(RANGE[1].getTime()-43200000);
-  var atStart = mode==='week' ? startOfWeek(anchor)<=minWeek : (anchor.getFullYear()*12+anchor.getMonth() <= minWeek.getFullYear()*12+minWeek.getMonth());
-  var atEnd = mode==='week' ? startOfWeek(anchor)>=startOfWeek(maxD) : (anchor.getFullYear()*12+anchor.getMonth() >= maxD.getFullYear()*12+maxD.getMonth());
-  document.getElementById('prev').disabled=atStart;
-  document.getElementById('next').disabled=atEnd;
+  document.getElementById('bw').className=mode==='week'?'on':'';
+  document.getElementById('bm').className=mode==='month'?'on':'';
+  if(mode==='week')drawWeek();else drawMonth();
+  var minW=lweek(RANGE[0]+12*HOUR),maxD=RANGE[1]-12*HOUR;
+  document.getElementById('prev').disabled=mode==='week'?lweek(anchor)<=minW:mi(anchor)<=mi(minW);
+  document.getElementById('next').disabled=mode==='week'?lweek(anchor)>=lweek(maxD):mi(anchor)>=mi(maxD);
 }
 document.getElementById('bw').onclick=function(){mode='week';draw();};
 document.getElementById('bm').onclick=function(){mode='month';draw();};
-document.getElementById('today').onclick=function(){anchor=new Date();anchor.setHours(0,0,0,0);draw();};
-document.getElementById('prev').onclick=function(){if(mode==='week')anchor.setDate(anchor.getDate()-7);else {anchor.setDate(1);anchor.setMonth(anchor.getMonth()-1);}draw();};
-document.getElementById('next').onclick=function(){if(mode==='week')anchor.setDate(anchor.getDate()+7);else {anchor.setDate(1);anchor.setMonth(anchor.getMonth()+1);}draw();};
-document.getElementById('view').addEventListener('click',function(ev){var c=ev.target.closest('.cell[data-t]');if(c){anchor=new Date(parseInt(c.getAttribute('data-t'),10));anchor.setHours(0,0,0,0);mode='week';draw();}});
+document.getElementById('today').onclick=function(){anchor=ld(Date.now());draw();};
+document.getElementById('prev').onclick=function(){if(mode==='week')anchor=ladd(anchor,-7);else{var a=new Date(anchor);anchor=new Date(a.getFullYear(),a.getMonth()-1,1).getTime();}draw();};
+document.getElementById('next').onclick=function(){if(mode==='week')anchor=ladd(anchor,7);else{var a=new Date(anchor);anchor=new Date(a.getFullYear(),a.getMonth()+1,1).getTime();}draw();};
+document.getElementById('view').addEventListener('click',function(ev){var c=ev.target.closest('.cell[data-t]');if(c){anchor=parseInt(c.getAttribute('data-t'),10);mode='week';draw();}});
 document.getElementById('view').addEventListener('keydown',function(ev){if(ev.key==='Enter'||ev.key===' '){var c=ev.target.closest('.cell[data-t]');if(c){ev.preventDefault();c.click();}}});
+(function(){
+  var name='';
+  try{name=new Intl.DateTimeFormat([],{timeZoneName:'long'}).formatToParts(new Date()).filter(function(p){return p.type==='timeZoneName';})[0].value;}catch(e){}
+  document.getElementById('tz').textContent=name||Intl.DateTimeFormat().resolvedOptions().timeZone;
+  var t=new Date(wall(Date.now()));
+  var y=t.getUTCFullYear(),m=t.getUTCMonth(),dy=t.getUTCDate();
+  document.getElementById('win').textContent=fmt(ptInstant(y,m,dy,OPEN_H))+' to '+fmt(ptInstant(y,m,dy,CLOSE_H));
+  document.getElementById('upd').textContent=UPDATED.toLocaleString([],{dateStyle:'medium',timeStyle:'short'});
+})();
 draw();
 </script></body></html>
