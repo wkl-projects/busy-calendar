@@ -27,14 +27,28 @@ start = dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=1)
 end = start + dt.timedelta(days=DAYS_AHEAD)
 events = recurring_ical_events.of(cal).between(start, end)
 
+# TEMPORARY DIAGNOSTIC: delete this block once the missing meetings are explained. It prints times and flags only, never titles.
+print("DEBUG raw feed mentions of drop-off:", data.lower().count(b"drop-off"))
+shown = 0
+for ev in events:
+    if "drop-off" in str(ev.get("SUMMARY", "")).lower() and shown < 8:
+        shown += 1
+        print("DEBUG", ev.get("DTSTART").dt, "to", ev.get("DTEND").dt, "TRANSP=", ev.get("TRANSP"), "STATUS=", ev.get("STATUS"))
+
 blocks = []
+free_counted = 0
 for ev in events:
     s, e = ev.get("DTSTART").dt, ev.get("DTEND").dt
-    if not isinstance(s, dt.datetime):
+    all_day = not isinstance(s, dt.datetime)
+    if all_day:
         s = dt.datetime.combine(s, dt.time.min, tzinfo=dt.timezone.utc)
         e = dt.datetime.combine(e, dt.time.min, tzinfo=dt.timezone.utc)
-    if str(ev.get("TRANSP", "OPAQUE")) == "TRANSPARENT":
+    if str(ev.get("STATUS", "")).upper() == "CANCELLED":
         continue
+    if str(ev.get("TRANSP", "OPAQUE")) == "TRANSPARENT":
+        if all_day:
+            continue
+        free_counted += 1
     blocks.append((s.astimezone(dt.timezone.utc), e.astimezone(dt.timezone.utc)))
 
 blocks.sort()
@@ -45,7 +59,7 @@ for s, e in blocks:
     else:
         merged.append((s, e))
 
-print(f"Check passed: {len(events)} events read, {len(merged)} busy blocks.")
+print(f"Check passed: {len(events)} events read, {len(merged)} busy blocks, {free_counted} timed events marked free were counted as busy.")
 
 busy_json = json.dumps([[s.isoformat(), e.isoformat()] for s, e in merged])
 updated = dt.datetime.now(dt.timezone.utc).isoformat()
@@ -117,7 +131,7 @@ PAGE = """<!doctype html>
 const BUSY = __BUSY__.map(function(b){return [new Date(b[0]), new Date(b[1])];});
 let mode = 'week', anchor = new Date();
 anchor.setHours(0,0,0,0);
-const HR = 48, START_H = 6, END_H = 21;
+const HR = 48; let START_H = 6, END_H = 21;
 function startOfWeek(d){var x=new Date(d);x.setDate(x.getDate()-x.getDay());x.setHours(0,0,0,0);return x;}
 function sameDay(a,b){return a.toDateString()===b.toDateString();}
 function fmt(d){return d.toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});}
@@ -132,6 +146,8 @@ function clip(day){
 }
 function drawWeek(){
   var ws=startOfWeek(anchor), we=new Date(ws); we.setDate(we.getDate()+6);
+  START_H = 6; END_H = 21;
+  for(var k=0;k<7;k++){var dk=new Date(ws);dk.setDate(dk.getDate()+k);clip(dk).forEach(function(r){START_H=Math.min(START_H,r[0].getHours());END_H=Math.max(END_H,Math.min(24,(r[1].getHours()+(r[1].getMinutes()?1:0))||24));});}
   document.getElementById('label').textContent = ws.toLocaleDateString([], {month:'short',day:'numeric'}) + ' to ' + we.toLocaleDateString([], {month:'short',day:'numeric',year:'numeric'});
   var now=new Date();
   var h="<div class='week'><div></div>";
@@ -148,7 +164,7 @@ function drawWeek(){
       var topMin=(r[0]-d)/60000-START_H*60, durMin=(r[1]-r[0])/60000;
       var top=Math.max(0,topMin)*HR/60;
       var ht=Math.min(durMin+Math.min(0,topMin),(END_H-START_H)*60-Math.max(0,topMin))*HR/60;
-      if(ht>0) inner+="<div class='busy' style='top:"+top+"px;height:"+Math.max(ht,22)+"px'>Busy<small>"+fmt(r[0])+" - "+fmt(r[1])+"</small></div>";
+      if(ht>0) inner+="<div class='busy' style='top:"+top+"px;height:"+Math.max(ht,24)+"px'>"+(ht<34?fmt(r[0])+" - "+fmt(r[1]):"Busy<small>"+fmt(r[0])+" - "+fmt(r[1])+"</small>")+"</div>";
     });
     h+="<div class='col"+((d.getDay()===0||d.getDay()===6)?" we":"")+"'>"+inner+"</div>";
   }
