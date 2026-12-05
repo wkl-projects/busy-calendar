@@ -63,7 +63,7 @@ data_range = json.dumps([start.isoformat(), end.isoformat()])
 PAGE = """<!doctype html>
 <html lang='en'><head><meta charset='utf-8'>
 <meta name='viewport' content='width=device-width, initial-scale=1'>
-<title>My Availability</title>
+<title>Will Liao&rsquo;s Schedule</title>
 <link rel='preconnect' href='https://fonts.googleapis.com'>
 <link href='https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap' rel='stylesheet'>
 <style>
@@ -88,9 +88,8 @@ PAGE = """<!doctype html>
  .legend{display:flex;gap:14px;font-size:13px;color:#4a5470;align-items:center}
  .sw{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:6px}
  .sw.b{background:linear-gradient(180deg,#ff6b6b,#e03a52)}
- .sw.f{background:#fff;border:1px solid #b8c0dc}
  #view{padding:14px;overflow-x:auto}
- .week{display:grid;grid-template-columns:54px repeat(7,minmax(96px,1fr));min-width:760px}
+ .week{display:grid;grid-template-columns:54px repeat(5,minmax(110px,1fr));min-width:620px}
  .week .hd{text-align:center;padding:8px 2px 12px;font-size:13px;color:#4a5470}
  .week .hd b{display:block;font-size:20px;color:#1c2333;font-weight:700;margin-top:2px}
  .week .hd.today b{background:#2f5bea;color:#fff;border-radius:999px;width:34px;height:34px;line-height:34px;margin:2px auto 0}
@@ -98,18 +97,16 @@ PAGE = """<!doctype html>
  .tl .t{height:48px;font-size:11px;color:#6b7596;text-align:right;padding-right:8px;transform:translateY(-7px)}
  .col{position:relative;border-left:1px solid rgba(120,130,170,.22)}
  .col .slot{height:48px;border-top:1px solid rgba(120,130,170,.18)}
- .col.we{background:rgba(120,130,170,.06)}
  .busy{position:absolute;left:4px;right:4px;border-radius:10px;padding:5px 8px;font-size:12px;font-weight:600;color:#fff;overflow:hidden;
   background:linear-gradient(180deg,rgba(255,107,107,.92),rgba(224,58,82,.92));box-shadow:0 4px 12px rgba(224,58,82,.3),inset 0 1px 0 rgba(255,255,255,.35);border:1px solid rgba(255,255,255,.4)}
  .busy small{display:block;font-weight:500;opacity:.9}
- .month{display:grid;grid-template-columns:repeat(7,minmax(90px,1fr));gap:6px;min-width:700px}
+ .month{display:grid;grid-template-columns:repeat(5,minmax(110px,1fr));gap:6px;min-width:600px}
  .month .hd{text-align:center;font-size:12px;font-weight:600;color:#6b7596;padding:4px 0;text-transform:uppercase;letter-spacing:.06em}
  .cell{min-height:104px;border-radius:12px;padding:8px;background:rgba(255,255,255,.5);border:1px solid rgba(255,255,255,.7)}
  .cell.out{opacity:.45}
  .cell.today{outline:2px solid #2f5bea}
  .cell .n{font-weight:700;font-size:14px;margin-bottom:4px}
  .pill{background:linear-gradient(180deg,#ff6b6b,#e03a52);color:#fff;border-radius:7px;padding:2px 7px;margin-top:4px;font-size:11.5px;font-weight:600}
- .free{color:#1b8a4b;font-size:12px;font-weight:600;margin-top:2px}
  button:disabled{opacity:.35;cursor:default}
  button:disabled:hover{background:transparent}
  .hint{font-size:13px;color:#4a5470;margin:0 0 10px 4px}
@@ -119,13 +116,13 @@ PAGE = """<!doctype html>
  .nd{font-size:11px;color:#6b7596}
  footer{text-align:center;font-size:12px;color:#6b7596;margin-top:14px}
 </style></head><body><div class='wrap'>
-<header class='glass'><h1>My Availability</h1>
-<p class='sub'><b>Red</b> is busy. Anything else is <b>free</b>. Times are shown in your local time zone.</p></header>
+<header class='glass'><h1>Will Liao&rsquo;s Schedule</h1>
+<p class='sub'><b>Red</b> blocks are busy. Times are shown in your local time zone.</p></header>
 <div class='bar glass'>
  <div class='seg'><button id='bw' class='on'>Weekly</button><button id='bm'>Monthly</button></div>
  <div class='nav seg'><button id='prev' aria-label='Previous'>&#8249;</button><button id='today'>Today</button><button id='next' aria-label='Next'>&#8250;</button></div>
  <span id='label'></span><span class='grow'></span>
- <div class='legend'><span><i class='sw b'></i>Busy</span><span><i class='sw f'></i>Free</span></div>
+ <div class='legend'><span><i class='sw b'></i>Busy</span></div>
 </div>
 <div id='view' class='glass'></div>
 <footer>Last updated __UPDATED__</footer>
@@ -136,7 +133,17 @@ const RANGE = __RANGE__.map(function(x){return new Date(x);});
 let mode = 'week', anchor = new Date();
 anchor.setHours(0,0,0,0);
 const HR = 48; let START_H = 6, END_H = 21;
-function startOfWeek(d){var x=new Date(d);x.setDate(x.getDate()-x.getDay());x.setHours(0,0,0,0);return x;}
+// Monday of the week shown. Saturday and Sunday roll forward to the upcoming Monday.
+function startOfWeek(d){
+  var x=new Date(d), g=x.getDay();
+  if(g===6) x.setDate(x.getDate()+2);
+  else if(g===0) x.setDate(x.getDate()+1);
+  else x.setDate(x.getDate()-(g-1));
+  x.setHours(0,0,0,0);
+  return x;
+}
+// Monday of the week containing d, always looking backward (used for the end of the data range).
+function mondayOf(d){var x=new Date(d);x.setDate(x.getDate()-((x.getDay()+6)%7));x.setHours(0,0,0,0);return x;}
 function sameDay(a,b){return a.toDateString()===b.toDateString();}
 function fmt(d){return d.toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});}
 function clip(day){
@@ -149,18 +156,18 @@ function clip(day){
   return out;
 }
 function drawWeek(){
-  var ws=startOfWeek(anchor), we=new Date(ws); we.setDate(we.getDate()+6);
+  var ws=startOfWeek(anchor), we=new Date(ws); we.setDate(we.getDate()+4);
   START_H = 6; END_H = 21;
-  for(var k=0;k<7;k++){var dk=new Date(ws);dk.setDate(dk.getDate()+k);clip(dk).forEach(function(r){START_H=Math.min(START_H,r[0].getHours());END_H=Math.max(END_H,Math.min(24,(r[1].getHours()+(r[1].getMinutes()?1:0))||24));});}
+  for(var k=0;k<5;k++){var dk=new Date(ws);dk.setDate(dk.getDate()+k);clip(dk).forEach(function(r){START_H=Math.min(START_H,r[0].getHours());END_H=Math.max(END_H,Math.min(24,(r[1].getHours()+(r[1].getMinutes()?1:0))||24));});}
   document.getElementById('label').textContent = ws.toLocaleDateString([], {month:'short',day:'numeric'}) + ' to ' + we.toLocaleDateString([], {month:'short',day:'numeric',year:'numeric'});
   var now=new Date();
   var h="<div class='week'><div></div>";
-  for(var i=0;i<7;i++){var d=new Date(ws);d.setDate(d.getDate()+i);
+  for(var i=0;i<5;i++){var d=new Date(ws);d.setDate(d.getDate()+i);
     h+="<div class='hd"+(sameDay(d,now)?" today":"")+"'>"+d.toLocaleDateString([], {weekday:'short'})+"<b>"+d.getDate()+"</b></div>";}
   h+="<div class='tl'>";
   for(var hr=START_H;hr<END_H;hr++){h+="<div class='t'>"+new Date(2000,0,1,hr).toLocaleTimeString([], {hour:'numeric'})+"</div>";}
   h+="</div>";
-  for(var i=0;i<7;i++){
+  for(var i=0;i<5;i++){
     var d=new Date(ws);d.setDate(d.getDate()+i);
     var inner="";
     for(var hr=START_H;hr<END_H;hr++) inner+="<div class='slot'></div>";
@@ -170,29 +177,32 @@ function drawWeek(){
       var ht=Math.min(durMin+Math.min(0,topMin),(END_H-START_H)*60-Math.max(0,topMin))*HR/60;
       if(ht>0) inner+="<div class='busy' style='top:"+top+"px;height:"+Math.max(ht,24)+"px'>"+(ht<34?fmt(r[0])+" - "+fmt(r[1]):"Busy<small>"+fmt(r[0])+" - "+fmt(r[1])+"</small>")+"</div>";
     });
-    h+="<div class='col"+((d.getDay()===0||d.getDay()===6)?" we":"")+"'>"+inner+"</div>";
+    h+="<div class='col'>"+inner+"</div>";
   }
   h+="</div>";
   document.getElementById('view').innerHTML=h;
 }
 function drawMonth(){
   var first=new Date(anchor.getFullYear(),anchor.getMonth(),1);
+  var last=new Date(anchor.getFullYear(),anchor.getMonth()+1,0);
   document.getElementById('label').textContent=first.toLocaleDateString([], {month:'long',year:'numeric'});
   var now=new Date();
   var h="<div class='hint'>Click any day to open that week.</div><div class='month'>";
-  ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].forEach(function(n){h+="<div class='hd'>"+n+"</div>";});
+  ['Mon','Tue','Wed','Thu','Fri'].forEach(function(n){h+="<div class='hd'>"+n+"</div>";});
   var d=startOfWeek(first);
-  for(var i=0;i<42;i++){
-    var out=d.getMonth()!==first.getMonth();
-    var spans=clip(d);
-    var dEnd=new Date(d); dEnd.setDate(dEnd.getDate()+1);
-    var nodata=(dEnd<=RANGE[0]||d>=RANGE[1]);
-    h+="<div class='cell"+(out?" out":"")+(nodata?" nodata":"")+(sameDay(d,now)?" today":"")+"'"+(nodata?"":" data-t='"+d.getTime()+"' tabindex='0' role='button'")+"><div class='n'>"+d.getDate()+"</div>";
-    if(nodata) h+="<div class='nd'>No data</div>";
-    else if(spans.length===0) h+="<div class='free'>Free</div>";
-    if(!nodata) spans.forEach(function(r){h+="<div class='pill'>"+fmt(r[0])+" - "+fmt(r[1])+"</div>";});
-    h+="</div>";
-    d=new Date(d); d.setDate(d.getDate()+1);
+  while(d<=last){
+    for(var j=0;j<5;j++){
+      var out=d.getMonth()!==first.getMonth();
+      var spans=clip(d);
+      var dEnd=new Date(d); dEnd.setDate(dEnd.getDate()+1);
+      var nodata=(dEnd<=RANGE[0]||d>=RANGE[1]);
+      h+="<div class='cell"+(out?" out":"")+(nodata?" nodata":"")+(sameDay(d,now)?" today":"")+"'"+(nodata?"":" data-t='"+d.getTime()+"' tabindex='0' role='button'")+"><div class='n'>"+d.getDate()+"</div>";
+      if(nodata) h+="<div class='nd'>No data</div>";
+      else spans.forEach(function(r){h+="<div class='pill'>"+fmt(r[0])+" - "+fmt(r[1])+"</div>";});
+      h+="</div>";
+      d=new Date(d); d.setDate(d.getDate()+1);
+    }
+    d.setDate(d.getDate()+2); // skip Saturday and Sunday
   }
   h+="</div>";
   document.getElementById('view').innerHTML=h;
@@ -203,7 +213,7 @@ function draw(){
   if(mode==='week') drawWeek(); else drawMonth();
   var minWeek=startOfWeek(new Date(RANGE[0].getTime()+43200000)), maxD=new Date(RANGE[1].getTime()-43200000);
   var atStart = mode==='week' ? startOfWeek(anchor)<=minWeek : (anchor.getFullYear()*12+anchor.getMonth() <= minWeek.getFullYear()*12+minWeek.getMonth());
-  var atEnd = mode==='week' ? startOfWeek(anchor)>=startOfWeek(maxD) : (anchor.getFullYear()*12+anchor.getMonth() >= maxD.getFullYear()*12+maxD.getMonth());
+  var atEnd = mode==='week' ? startOfWeek(anchor)>=mondayOf(maxD) : (anchor.getFullYear()*12+anchor.getMonth() >= maxD.getFullYear()*12+maxD.getMonth());
   document.getElementById('prev').disabled=atStart;
   document.getElementById('next').disabled=atEnd;
 }
@@ -218,4 +228,4 @@ draw();
 </script></body></html>"""
 
 html = PAGE.replace("__BUSY__", busy_json).replace("__RANGE__", data_range).replace("__UPDATED__", updated[:16].replace("T", " ") + " UTC")
-open("index.html", "w").write(html)
+open("index.html", "w", encoding="utf-8").write(html)
