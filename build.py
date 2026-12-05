@@ -120,7 +120,7 @@ PAGE = """<!doctype html>
  footer{text-align:center;font-size:12px;color:#6b7596;margin-top:14px}
 </style></head><body><div class='wrap'>
 <header class='glass'><h1>My Availability</h1>
-<p class='sub'><b>Red</b> is busy. Anything else is <b>free</b>. Times are shown in your local time zone.</p></header>
+<p class='sub'><b>Red</b> is busy. Anything else is <b>free</b>. Times are shown in your local time zone. To book time, please <b>email me</b> with a day and time.</p></header>
 <div class='bar glass'>
  <div class='seg'><button id='bw' class='on'>Weekly</button><button id='bm'>Monthly</button></div>
  <div class='nav seg'><button id='prev' aria-label='Previous'>&#8249;</button><button id='today'>Today</button><button id='next' aria-label='Next'>&#8250;</button></div>
