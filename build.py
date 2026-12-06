@@ -31,6 +31,7 @@ end = today + dt.timedelta(days=DAYS_AHEAD)
 events = recurring_ical_events.of(cal).between(start, end)
 
 blocks = []
+tentative = []
 free_counted = 0
 for ev in events:
     s, e = ev.get("DTSTART").dt, ev.get("DTEND").dt
@@ -44,19 +45,43 @@ for ev in events:
         if all_day:
             continue
         free_counted += 1
-    blocks.append((s.astimezone(dt.timezone.utc), e.astimezone(dt.timezone.utc)))
+    is_tentative = (
+        str(ev.get("STATUS", "")).upper() == "TENTATIVE"
+        or str(ev.get("X-MICROSOFT-CDO-BUSYSTATUS", "")).upper() == "TENTATIVE"
+    )
+    (tentative if is_tentative else blocks).append((s.astimezone(dt.timezone.utc), e.astimezone(dt.timezone.utc)))
 
-blocks.sort()
-merged = []
-for s, e in blocks:
-    if merged and s <= merged[-1][1]:
-        merged[-1] = (merged[-1][0], max(merged[-1][1], e))
-    else:
-        merged.append((s, e))
+def merge(items):
+    out = []
+    for s, e in sorted(items):
+        if out and s <= out[-1][1]:
+            out[-1] = (out[-1][0], max(out[-1][1], e))
+        else:
+            out.append((s, e))
+    return out
 
-print(f"Check passed: {len(events)} events read, {len(merged)} busy blocks, {free_counted} timed events marked free were counted as busy.")
+def subtract(items, cuts):
+    # tentative time that is already covered by a firm busy block is dropped
+    out = []
+    for s, e in items:
+        cur = s
+        for cs, ce in cuts:
+            if ce <= cur or cs >= e:
+                continue
+            if cs > cur:
+                out.append((cur, cs))
+            cur = max(cur, ce)
+        if cur < e:
+            out.append((cur, e))
+    return out
+
+merged = merge(blocks)
+tent_only = subtract(merge(tentative), merged)
+
+print(f"Check passed: {len(events)} events read, {len(merged)} busy blocks, {len(tent_only)} tentative blocks, {free_counted} timed events marked free were counted as busy.")
 
 busy_json = json.dumps([[s.isoformat(), e.isoformat()] for s, e in merged])
+tent_json = json.dumps([[s.isoformat(), e.isoformat()] for s, e in tent_only])
 updated = dt.datetime.now(dt.timezone.utc).isoformat()
 data_range = json.dumps([start.isoformat(), end.isoformat()])
 
@@ -88,6 +113,7 @@ PAGE = """<!doctype html>
  .legend{display:flex;gap:14px;font-size:13px;color:#4a5470;align-items:center}
  .sw{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:6px}
  .sw.b{background:linear-gradient(180deg,#ff6b6b,#e03a52)}
+ .sw.t{background:repeating-linear-gradient(135deg,#ffc44d 0 4px,#ffd98a 4px 8px);border:1px dashed rgba(214,140,0,.9)}
  #view{padding:14px;overflow-x:auto}
  .week{display:grid;grid-template-columns:54px repeat(5,minmax(110px,1fr));min-width:620px}
  .week .hd{text-align:center;padding:8px 2px 12px;font-size:13px;color:#4a5470}
@@ -99,7 +125,9 @@ PAGE = """<!doctype html>
  .col .slot{height:48px;border-top:1px solid rgba(120,130,170,.18)}
  .busy{position:absolute;left:4px;right:4px;border-radius:10px;padding:5px 8px;font-size:12px;font-weight:600;color:#fff;overflow:hidden;
   background:linear-gradient(180deg,rgba(255,107,107,.92),rgba(224,58,82,.92));box-shadow:0 4px 12px rgba(224,58,82,.3),inset 0 1px 0 rgba(255,255,255,.35);border:1px solid rgba(255,255,255,.4)}
- .busy small{display:block;font-weight:500;opacity:.9}
+ .busy small,.tent small{display:block;font-weight:500;opacity:.9}
+ .tent{position:absolute;left:4px;right:4px;border-radius:10px;padding:5px 8px;font-size:12px;font-weight:600;color:#6b4200;overflow:hidden;background:repeating-linear-gradient(135deg,rgba(255,196,77,.6) 0 8px,rgba(255,217,138,.45) 8px 16px);border:1.5px dashed rgba(214,140,0,.9)}
+ .pill.tpill{background:repeating-linear-gradient(135deg,#ffc44d 0 6px,#ffd98a 6px 12px);color:#6b4200;border:1px dashed rgba(214,140,0,.9)}
  .month{display:grid;grid-template-columns:repeat(5,minmax(110px,1fr));gap:6px;min-width:600px}
  .month .hd{text-align:center;font-size:12px;font-weight:600;color:#6b7596;padding:4px 0;text-transform:uppercase;letter-spacing:.06em}
  .cell{min-height:104px;border-radius:12px;padding:8px;background:rgba(255,255,255,.5);border:1px solid rgba(255,255,255,.7)}
@@ -117,18 +145,19 @@ PAGE = """<!doctype html>
  footer{text-align:center;font-size:12px;color:#6b7596;margin-top:14px}
 </style></head><body><div class='wrap'>
 <header class='glass'><h1>Will Liao&rsquo;s Schedule</h1>
-<p class='sub'><b>Red</b> blocks are busy. Times are shown in your local time zone.</p></header>
+<p class='sub'><b>Red</b> blocks are busy and <b>striped amber</b> blocks are tentative. Times are shown in your local time zone.</p></header>
 <div class='bar glass'>
  <div class='seg'><button id='bw' class='on'>Weekly</button><button id='bm'>Monthly</button></div>
  <div class='nav seg'><button id='prev' aria-label='Previous'>&#8249;</button><button id='today'>Today</button><button id='next' aria-label='Next'>&#8250;</button></div>
  <span id='label'></span><span class='grow'></span>
- <div class='legend'><span><i class='sw b'></i>Busy</span></div>
+ <div class='legend'><span><i class='sw b'></i>Busy</span><span><i class='sw t'></i>Tentative</span></div>
 </div>
 <div id='view' class='glass'></div>
 <footer>Last updated __UPDATED__</footer>
 </div>
 <script>
 const BUSY = __BUSY__.map(function(b){return [new Date(b[0]), new Date(b[1])];});
+const TENT = __TENT__.map(function(b){return [new Date(b[0]), new Date(b[1])];});
 const RANGE = __RANGE__.map(function(x){return new Date(x);});
 let mode = 'week', anchor = new Date();
 anchor.setHours(0,0,0,0);
@@ -146,10 +175,10 @@ function startOfWeek(d){
 function mondayOf(d){var x=new Date(d);x.setDate(x.getDate()-((x.getDay()+6)%7));x.setHours(0,0,0,0);return x;}
 function sameDay(a,b){return a.toDateString()===b.toDateString();}
 function fmt(d){return d.toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});}
-function clip(day){
+function clip(day,list){
   var a=new Date(day), b=new Date(day); b.setDate(b.getDate()+1);
   var out=[];
-  BUSY.forEach(function(r){
+  (list||BUSY).forEach(function(r){
     var s=r[0]>a?r[0]:a, e=r[1]<b?r[1]:b;
     if(s<e) out.push([s,e]);
   });
@@ -158,7 +187,7 @@ function clip(day){
 function drawWeek(){
   var ws=startOfWeek(anchor), we=new Date(ws); we.setDate(we.getDate()+4);
   START_H = 6; END_H = 21;
-  for(var k=0;k<5;k++){var dk=new Date(ws);dk.setDate(dk.getDate()+k);clip(dk).forEach(function(r){START_H=Math.min(START_H,r[0].getHours());END_H=Math.max(END_H,Math.min(24,(r[1].getHours()+(r[1].getMinutes()?1:0))||24));});}
+  for(var k=0;k<5;k++){var dk=new Date(ws);dk.setDate(dk.getDate()+k);clip(dk).concat(clip(dk,TENT)).forEach(function(r){START_H=Math.min(START_H,r[0].getHours());END_H=Math.max(END_H,Math.min(24,(r[1].getHours()+(r[1].getMinutes()?1:0))||24));});}
   document.getElementById('label').textContent = ws.toLocaleDateString([], {month:'short',day:'numeric'}) + ' to ' + we.toLocaleDateString([], {month:'short',day:'numeric',year:'numeric'});
   var now=new Date();
   var h="<div class='week'><div></div>";
@@ -171,11 +200,11 @@ function drawWeek(){
     var d=new Date(ws);d.setDate(d.getDate()+i);
     var inner="";
     for(var hr=START_H;hr<END_H;hr++) inner+="<div class='slot'></div>";
-    clip(d).forEach(function(r){
+    clip(d).map(function(r){return [r[0],r[1],'busy','Busy'];}).concat(clip(d,TENT).map(function(r){return [r[0],r[1],'tent','Tentative'];})).forEach(function(r){
       var topMin=(r[0]-d)/60000-START_H*60, durMin=(r[1]-r[0])/60000;
       var top=Math.max(0,topMin)*HR/60;
       var ht=Math.min(durMin+Math.min(0,topMin),(END_H-START_H)*60-Math.max(0,topMin))*HR/60;
-      if(ht>0) inner+="<div class='busy' style='top:"+top+"px;height:"+Math.max(ht,24)+"px'>"+(ht<34?fmt(r[0])+" - "+fmt(r[1]):"Busy<small>"+fmt(r[0])+" - "+fmt(r[1])+"</small>")+"</div>";
+      if(ht>0) inner+="<div class='"+r[2]+"' style='top:"+top+"px;height:"+Math.max(ht,24)+"px'>"+(ht<34?fmt(r[0])+" - "+fmt(r[1]):r[3]+"<small>"+fmt(r[0])+" - "+fmt(r[1])+"</small>")+"</div>";
     });
     h+="<div class='col'>"+inner+"</div>";
   }
@@ -198,7 +227,11 @@ function drawMonth(){
       var nodata=(dEnd<=RANGE[0]||d>=RANGE[1]);
       h+="<div class='cell"+(out?" out":"")+(nodata?" nodata":"")+(sameDay(d,now)?" today":"")+"'"+(nodata?"":" data-t='"+d.getTime()+"' tabindex='0' role='button'")+"><div class='n'>"+d.getDate()+"</div>";
       if(nodata) h+="<div class='nd'>No data</div>";
-      else spans.forEach(function(r){h+="<div class='pill'>"+fmt(r[0])+" - "+fmt(r[1])+"</div>";});
+      else {
+        var items=spans.map(function(r){return [r[0],r[1],'pill'];}).concat(clip(d,TENT).map(function(r){return [r[0],r[1],'pill tpill'];}));
+        items.sort(function(x,y){return x[0]-y[0];});
+        items.forEach(function(r){h+="<div class='"+r[2]+"'>"+fmt(r[0])+" - "+fmt(r[1])+"</div>";});
+      }
       h+="</div>";
       d=new Date(d); d.setDate(d.getDate()+1);
     }
@@ -227,5 +260,5 @@ document.getElementById('view').addEventListener('keydown',function(ev){if(ev.ke
 draw();
 </script></body></html>"""
 
-html = PAGE.replace("__BUSY__", busy_json).replace("__RANGE__", data_range).replace("__UPDATED__", updated[:16].replace("T", " ") + " UTC")
+html = PAGE.replace("__BUSY__", busy_json).replace("__TENT__", tent_json).replace("__RANGE__", data_range).replace("__UPDATED__", updated[:16].replace("T", " ") + " UTC")
 open("index.html", "w", encoding="utf-8").write(html)
