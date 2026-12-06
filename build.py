@@ -5,6 +5,7 @@ import recurring_ical_events
 
 URL = os.environ.get("OUTLOOK_ICS_URL", "").strip()
 DAYS_AHEAD = 90
+FREE_MODE = "tentative"  # timed events marked Free in Google: "tentative" (amber), "busy" (red) or "hide"
 
 def fail(msg):
     print("CHECK FAILED:", msg)
@@ -41,13 +42,17 @@ for ev in events:
         e = dt.datetime.combine(e, dt.time.min, tzinfo=dt.timezone.utc)
     if str(ev.get("STATUS", "")).upper() == "CANCELLED":
         continue
-    if str(ev.get("TRANSP", "OPAQUE")) == "TRANSPARENT":
+    is_free = str(ev.get("TRANSP", "OPAQUE")) == "TRANSPARENT"
+    if is_free:
         if all_day:
             continue
         free_counted += 1
+        if FREE_MODE == "hide":
+            continue
     is_tentative = (
         str(ev.get("STATUS", "")).upper() == "TENTATIVE"
         or str(ev.get("X-MICROSOFT-CDO-BUSYSTATUS", "")).upper() == "TENTATIVE"
+        or (is_free and FREE_MODE == "tentative")
     )
     (tentative if is_tentative else blocks).append((s.astimezone(dt.timezone.utc), e.astimezone(dt.timezone.utc)))
 
@@ -78,7 +83,7 @@ def subtract(items, cuts):
 merged = merge(blocks)
 tent_only = subtract(merge(tentative), merged)
 
-print(f"Check passed: {len(events)} events read, {len(merged)} busy blocks, {len(tent_only)} tentative blocks, {free_counted} timed events marked free were counted as busy.")
+print(f"Check passed: {len(events)} events read, {len(merged)} busy blocks, {len(tent_only)} tentative blocks, {free_counted} timed events marked free (shown as: {FREE_MODE}).")
 
 busy_json = json.dumps([[s.isoformat(), e.isoformat()] for s, e in merged])
 tent_json = json.dumps([[s.isoformat(), e.isoformat()] for s, e in tent_only])
